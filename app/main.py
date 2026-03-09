@@ -9,6 +9,7 @@ from app.endpoints.auth_router import router as auth_router
 from app.endpoints.graphql_router import router as graphql_router
 from app.endpoints.nlp_router import router as nlp_router
 from app.models.product_event import ProductEvent
+from app.models.schemas import HealthResponse
 
 
 @asynccontextmanager
@@ -27,6 +28,6 @@ app.include_router(graphql_router)
 app.include_router(nlp_router)
 
 
-@app.get("/health")
-async def health():
-    return {"status": "ok"}
+@app.get("/health", response_model=HealthResponse)
+async def health() -> HealthResponse:
+    return HealthResponse(status="ok")

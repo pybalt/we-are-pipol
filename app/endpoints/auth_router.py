@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, Form, HTTPException, status
 
+from app.models.schemas import TokenResponse
 from app.services.auth_service import issue_token, validate_client_credentials
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -7,13 +8,14 @@ router = APIRouter(prefix="/auth", tags=["Auth"])
 
 @router.post(
     "/token",
+    response_model=TokenResponse,
     summary="OAuth2 client credentials token",
 )
 async def token(
-    grant_type: str = Form(...),
+    grant_type: str = Form(..., description="Must be client_credentials"),
     client_id: str = Form(...),
     client_secret: str = Form(...),
-):
+) -> TokenResponse:
     if grant_type != "client_credentials":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -24,4 +26,4 @@ async def token(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid client credentials",
         )
-    return issue_token(client_id)
+    return TokenResponse(**issue_token(client_id))
