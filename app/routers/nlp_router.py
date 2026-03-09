@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_session
 from app.core.middlewares.auth import require_jwt
 from app.models.schemas import NLPRequest, NLPResponse
-from app.services.nlp_service import NLPService
+from app.services import NLPService
 
 router = APIRouter(prefix="/data", tags=["Data - NLP"])
 

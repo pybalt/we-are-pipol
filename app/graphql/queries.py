@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
 from app.graphql.types import AggregatedMetricsType, ProductEventFilter, ProductEventType
-from app.services.analytics_service import AnalyticsService
+from app.services import AnalyticsService
 
 
 @strawberry.type
