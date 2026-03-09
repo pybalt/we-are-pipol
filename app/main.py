@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from app.core.database import async_session_factory, init_db
 from app.core.csv_loader import ensure_data_loaded
 from app.endpoints.auth_router import router as auth_router
+from app.endpoints.graphql_router import router as graphql_router
 from app.models.product_event import ProductEvent
 
 
@@ -19,6 +20,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="We Are Pipol API", lifespan=lifespan)
 
 app.include_router(auth_router)
+app.include_router(graphql_router)
 
 
 @app.get("/health")
