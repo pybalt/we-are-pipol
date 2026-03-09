@@ -1,0 +1,23 @@
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from app.core.database import async_session_factory, init_db
+from app.core.csv_loader import ensure_data_loaded
+from app.models.product_event import ProductEvent
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await init_db()
+    async with async_session_factory() as session:
+        await ensure_data_loaded(session)
+    yield
+
+
+app = FastAPI(title="We Are Pipol API", lifespan=lifespan)
+
+
+@app.get("/health")
+async def health():
+    return {"status": "ok"}

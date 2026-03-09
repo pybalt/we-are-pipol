@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+strawberry-graphql[fastapi]
+sqlalchemy
+aiosqlite
+pandas
+pydantic-settings
+python-jose[cryptography]
+google-generativeai
+redis[hiredis]
+httpx
