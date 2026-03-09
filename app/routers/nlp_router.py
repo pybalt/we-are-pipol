@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
-from app.core.middlewares.auth import require_jwt
+from app.core.middlewares.auth import require_scope
 from app.models.schemas import NLPRequest, NLPResponse
 from app.services import NLPService
 
@@ -16,7 +16,7 @@ router = APIRouter(prefix="/data", tags=["Data - NLP"])
 )
 async def nlp_query(
     body: NLPRequest,
-    payload: dict = Depends(require_jwt),
+    payload: dict = Depends(require_scope("data:read")),
     session: AsyncSession = Depends(get_session),
 ) -> NLPResponse:
     svc = NLPService(session)

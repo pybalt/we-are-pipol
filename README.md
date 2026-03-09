@@ -1,6 +1,6 @@
 # We Are Pipol API
 
-FastAPI API with GraphQL and NLP (Text-to-SQL) over product analytics data. OAuth2 client credentials + JWT for auth.
+FastAPI API with GraphQL and NLP (Text-to-SQL) over product analytics data. OAuth 2.0 (client_credentials, refresh_token, scopes, revoke) + JWT.
 
 ## Run
 
@@ -18,24 +18,24 @@ Edit `.env`: set `JWT_SECRET`, `OAUTH_CLIENT_ID`, `OAUTH_CLIENT_SECRET`, and `GE
 
 ## API
 
-1. **Auth** – `POST /auth/token` (form: `grant_type=client_credentials`, `client_id`, `client_secret`) → JWT.
-2. **GraphQL** – `POST /data/graphql` with `Authorization: Bearer <token>`.
-3. **NLP** – `POST /data/nlp` with `Authorization: Bearer <token>` and body `{"query": "..."}` (natural language → SQL → answer).
-
-Use the token from (1) in the `Authorization` header for (2) and (3).
+1. **OAuth 2.0 token** – `POST /oauth/token` with `grant_type=client_credentials` (or `refresh_token`), `client_id`, `client_secret`, optional `scope` (e.g. `data:read data:write`). Returns `access_token`, `refresh_token`, `scope`, `expires_in`.
+2. **Revoke** – `POST /oauth/revoke` with `token` and optional `token_type_hint` (access_token | refresh_token).
+3. **GraphQL** – `POST /data/graphql` with `Authorization: Bearer <access_token>` (scope `data:read` required).
+4. **NLP** – `POST /data/nlp` with `Authorization: Bearer <access_token>` and body `{"query": "..."}` (scope `data:read` required).
 
 ## Execution flow (curl)
 
-**Step 1. Get a JWT**
+**Step 1. Get access and refresh tokens**
 
 ```bash
-curl -X POST http://localhost:8000/auth/token \
+curl -X POST http://localhost:8000/oauth/token \
   -d "grant_type=client_credentials" \
   -d "client_id=pipol-client" \
-  -d "client_secret=pipol-secret"
+  -d "client_secret=pipol-secret" \
+  -d "scope=data:read"
 ```
 
-Copy the `access_token` from the response and set it for the next steps, e.g. `export TOKEN="eyJ..."`.
+Copy `access_token` (and optionally `refresh_token`) and set e.g. `export TOKEN="eyJ..."`.
 
 **Step 2. Query data via GraphQL**
 
@@ -53,4 +53,20 @@ curl -X POST http://localhost:8000/data/nlp \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"query": "What are the top 5 brands by revenue?"}'
+```
+
+**Optional: Revoke a token**
+
+```bash
+curl -X POST http://localhost:8000/oauth/revoke \
+  -d "token=$TOKEN" \
+  -d "token_type_hint=access_token"
+```
+
+**Optional: Refresh access using refresh_token**
+
+```bash
+curl -X POST http://localhost:8000/oauth/token \
+  -d "grant_type=refresh_token" \
+  -d "refresh_token=<your_refresh_token>"
 ```

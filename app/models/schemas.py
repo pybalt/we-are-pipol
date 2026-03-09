@@ -3,20 +3,31 @@ from pydantic import BaseModel, Field
 
 class TokenResponse(BaseModel):
     access_token: str = Field(..., description="JWT access token")
-    token_type: str = Field(default="bearer", description="Token type")
-    expires_in: int = Field(..., description="Token lifetime in seconds")
+    token_type: str = Field(default="Bearer", description="Token type")
+    expires_in: int = Field(..., description="Access token lifetime in seconds")
+    scope: str | None = Field(None, description="Issued scope")
+    refresh_token: str | None = Field(None, description="Refresh token (client_credentials)")
+    refresh_expires_in: int | None = Field(None, description="Refresh token lifetime in seconds")
 
     model_config = {
         "json_schema_extra": {
             "examples": [
                 {
                     "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-                    "token_type": "bearer",
+                    "token_type": "Bearer",
                     "expires_in": 3600,
+                    "scope": "data:read",
+                    "refresh_token": "eyJ...",
+                    "refresh_expires_in": 604800,
                 }
             ]
         }
     }
+
+
+class RevokeRequest(BaseModel):
+    token: str = Field(..., description="Access or refresh token to revoke")
+    token_type_hint: str | None = Field(None, description="access_token or refresh_token")
 
 
 class NLPRequest(BaseModel):

@@ -3,12 +3,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from strawberry.fastapi import GraphQLRouter
 
 from app.core.database import get_session
-from app.core.middlewares.auth import require_jwt
+from app.core.middlewares.auth import require_scope
 from app.graphql.schema import schema
 
 
 async def get_graphql_context(
-    payload: dict = Depends(require_jwt),
+    payload: dict = Depends(require_scope("data:read")),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
     return {"session": session, "user": payload}
