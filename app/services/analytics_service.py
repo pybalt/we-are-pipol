@@ -1,5 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.cache.cache_manager import cache_get, cache_key, cache_set
 from app.models.product_event import ProductEvent
 from app.repositories.product_event_repository import (
     get_aggregated,
@@ -39,10 +40,22 @@ class AnalyticsService:
         return await get_event_by_id(self.session, event_id)
 
     async def list_brands(self) -> list[str]:
-        return await get_distinct_brands(self.session)
+        key = cache_key("analytics", "brands")
+        cached = await cache_get(key)
+        if cached is not None:
+            return cached
+        out = await get_distinct_brands(self.session)
+        await cache_set(key, out, ttl_seconds=600)
+        return out
 
     async def list_categories(self) -> list[str]:
-        return await get_distinct_categories(self.session)
+        key = cache_key("analytics", "categories")
+        cached = await cache_get(key)
+        if cached is not None:
+            return cached
+        out = await get_distinct_categories(self.session)
+        await cache_set(key, out, ttl_seconds=600)
+        return out
 
     async def get_aggregated(
         self,
@@ -51,10 +64,16 @@ class AnalyticsService:
         date_to: int | None = None,
         brand: str | None = None,
     ) -> list[dict]:
-        return await get_aggregated(
+        key = cache_key("analytics", "agg", group_by, date_from, date_to, brand)
+        cached = await cache_get(key)
+        if cached is not None:
+            return cached
+        out = await get_aggregated(
             self.session,
             group_by=group_by,
             date_from=date_from,
             date_to=date_to,
             brand=brand,
         )
+        await cache_set(key, out, ttl_seconds=300)
+        return out

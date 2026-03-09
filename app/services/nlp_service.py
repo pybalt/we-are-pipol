@@ -1,9 +1,18 @@
+import hashlib
 import re
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.cache.cache_manager import cache_get, cache_set
+
+def _sql_cache_key(normalized_sql: str) -> str:
+    canonical = re.sub(r"\s+", " ", normalized_sql.strip()).lower()
+    h = hashlib.sha256(canonical.encode()).hexdigest()[:16]
+    return f"nlp_sql:{h}"
 from app.core.config import settings
 from app.core.providers.gemini_provider import GeminiProvider
+
+NLP_CACHE_TTL = 300
 
 SCHEMA_DESC = """
 CREATE TABLE product_events (
@@ -111,14 +120,17 @@ class NLPService:
                 "sql_query": raw_sql,
                 "raw_data": [],
             }
-        safe_sql = sql
-        try:
-            data = await execute_readonly_sql(self.session, safe_sql)
-        except Exception as e:
-            return {
-                "answer": f"Query execution failed: {str(e)}",
-                "sql_query": raw_sql,
-                "raw_data": [],
-            }
+        key = _sql_cache_key(sql)
+        data = await cache_get(key)
+        if data is None:
+            try:
+                data = await execute_readonly_sql(self.session, sql)
+            except Exception as e:
+                return {
+                    "answer": f"Query execution failed: {str(e)}",
+                    "sql_query": raw_sql,
+                    "raw_data": [],
+                }
+            await cache_set(key, data, ttl_seconds=NLP_CACHE_TTL)
         answer = await self.llm.format_response(question, data)
         return {"answer": answer, "sql_query": raw_sql, "raw_data": data}

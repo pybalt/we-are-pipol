@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.core.cache.redis_client import close_redis
 from app.core.database import async_session_factory, init_db
 from app.core.csv_loader import ensure_data_loaded
 from app.endpoints.auth_router import router as auth_router
@@ -16,6 +17,7 @@ async def lifespan(app: FastAPI):
     async with async_session_factory() as session:
         await ensure_data_loaded(session)
     yield
+    await close_redis()
 
 
 app = FastAPI(title="We Are Pipol API", lifespan=lifespan)
